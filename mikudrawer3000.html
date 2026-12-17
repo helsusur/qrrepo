@@ -1,6 +1,75 @@
 <!DOCTYPE html>
 <html lang="en">
 <head>
-    <iframe width="560" height="315" src="https://www.youtube.com/embed/1rxzTD71PWA?si=EEzpxQDbSQKHB4_0" title="YouTube video player" frameborder="0" allow="accelerometer; autoplay; clipboard-write; encrypted-media; gyroscope; picture-in-picture; web-share" referrerpolicy="strict-origin-when-cross-origin" allowfullscreen></iframe>
+  <meta charset="UTF-8">
+  <title>YouTube Audio Player</title>
+  <style>
+    /* Hide the video player off-screen while keeping audio active */
+    #player {
+      position: absolute;
+      width: 0;
+      height: 0;
+      border: 0;
+      visibility: hidden;
+    }
+    button {
+      padding: 12px 24px;
+      font-size: 16px;
+      cursor: pointer;
+    }
+  </style>
 </head>
+<body>
+
+  <!-- Custom Play/Pause Button -->
+  <button id="toggleBtn" disabled>Loading Audio...</button>
+
+  <!-- Hidden YouTube Player Container -->
+  <div id="player"></div>
+
+  <script>
+    const VIDEO_ID = '1rxzTD71PWA'; 
+
+    // Load the full YouTube IFrame Player API
+    const tag = document.createElement('script');
+    tag.src = "https://youtube.com";
+    document.head.appendChild(tag);
+
+    let player;
+    const btn = document.getElementById('toggleBtn');
+
+    function onYouTubeIframeAPIReady() {
+      player = new YT.Player('player', {
+        height: '0',
+        width: '0',
+        videoId: VIDEO_ID,
+        playerVars: {
+          'autoplay': 0,
+          'controls': 0
+        },
+        events: {
+          'onReady': () => {
+            btn.disabled = false;
+            btn.textContent = 'Play Audio';
+          },
+          'onError': (e) => {
+            btn.textContent = 'Error ' + e.data + ' (Needs Local Server)';
+          }
+        }
+      });
+    }
+
+    btn.addEventListener('click', () => {
+      const state = player.getPlayerState();
+      if (state === YT.PlayerState.PLAYING) {
+        player.pauseVideo();
+        btn.textContent = 'Play Audio';
+      } else {
+        player.playVideo();
+        btn.textContent = 'Pause Audio';
+      }
+    });
+  </script>
+
+</body>
 </html>
