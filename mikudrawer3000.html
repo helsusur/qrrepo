@@ -2,74 +2,305 @@
 <html lang="en">
 <head>
   <meta charset="UTF-8">
-  <title>YouTube Audio Player</title>
+  <title>Win98 Audio Player</title>
   <style>
-    /* Hide the video player off-screen while keeping audio active */
-    #player {
-      position: absolute;
-      width: 0;
-      height: 0;
-      border: 0;
-      visibility: hidden;
+    * {
+      box-sizing: border-box;
+      user-select: none;
     }
-    button {
-      padding: 12px 24px;
-      font-size: 16px;
+
+    body {
+      margin: 0;
+      height: 100vh;
+      background-color: #008080; /* Classic Win98 Teal Desktop */
+      font-family: "MS Sans Serif", Tahoma, Verdana, sans-serif;
+      font-size: 12px;
+      overflow: hidden;
+    }
+
+    /* Keep YouTube player at 200x200 off-screen so YouTube doesn't block playback */
+    #yt-hidden-wrap {
+      position: fixed;
+      left: -9999px;
+      top: -9999px;
+      width: 200px;
+      height: 200px;
+      opacity: 0.01;
+      pointer-events: none;
+    }
+
+    /* Draggable Win98 Floating Window */
+    .win98-window {
+      position: absolute;
+      top: 120px;
+      left: 120px;
+      width: 320px;
+      background: #c0c0c0;
+      border-top: 2px solid #ffffff;
+      border-left: 2px solid #ffffff;
+      border-right: 2px solid #000000;
+      border-bottom: 2px solid #000000;
+      box-shadow: inset 1px 1px 0 #dfdfdf, inset -1px -1px 0 #808080;
+      padding: 3px;
+    }
+
+    /* Classic Blue Gradient Title Bar */
+    .title-bar {
+      background: linear-gradient(90deg, #000080, #1084d0);
+      color: #ffffff;
+      font-weight: bold;
+      padding: 3px 4px;
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      cursor: move;
+      letter-spacing: 0.3px;
+    }
+
+    .title-bar-text {
+      display: flex;
+      align-items: center;
+      gap: 5px;
+    }
+
+    .title-controls {
+      display: flex;
+      gap: 2px;
+    }
+
+    .title-btn {
+      width: 16px;
+      height: 14px;
+      background: #c0c0c0;
+      color: #000000;
+      font-size: 10px;
+      font-weight: bold;
+      line-height: 10px;
+      text-align: center;
+      border-top: 1px solid #ffffff;
+      border-left: 1px solid #ffffff;
+      border-right: 1px solid #000000;
+      border-bottom: 1px solid #000000;
+      box-shadow: inset -1px -1px 0 #808080;
+      cursor: pointer;
+      padding: 0;
+    }
+
+    .title-btn:active {
+      border-top: 1px solid #000000;
+      border-left: 1px solid #000000;
+      border-right: 1px solid #ffffff;
+      border-bottom: 1px solid #ffffff;
+    }
+
+    /* Window Interior */
+    .window-body {
+      padding: 10px;
+    }
+
+    /* Sunken Retro LCD Screen */
+    .lcd-display {
+      background: #000000;
+      color: #00ff00;
+      font-family: "Courier New", monospace;
+      font-size: 12px;
+      padding: 8px;
+      margin-bottom: 10px;
+      border-top: 2px solid #808080;
+      border-left: 2px solid #808080;
+      border-right: 2px solid #ffffff;
+      border-bottom: 2px solid #ffffff;
+    }
+
+    .controls-row {
+      display: flex;
+      gap: 6px;
+      margin-bottom: 10px;
+    }
+
+    /* Authentic Win98 3D Push Buttons */
+    .win98-btn {
+      flex: 1;
+      background: #c0c0c0;
+      color: #000000;
+      font-family: inherit;
+      font-size: 12px;
+      padding: 5px 8px;
+      border-top: 2px solid #ffffff;
+      border-left: 2px solid #ffffff;
+      border-right: 2px solid #000000;
+      border-bottom: 2px solid #000000;
+      box-shadow: inset -1px -1px 0 #808080, inset 1px 1px 0 #dfdfdf;
+      cursor: pointer;
+    }
+
+    .win98-btn:active:not(:disabled) {
+      border-top: 2px solid #000000;
+      border-left: 2px solid #000000;
+      border-right: 2px solid #ffffff;
+      border-bottom: 2px solid #ffffff;
+      box-shadow: inset 1px 1px 0 #808080;
+      padding: 6px 7px 4px 9px;
+    }
+
+    .win98-btn:disabled {
+      color: #808080;
+      text-shadow: 1px 1px 0 #ffffff;
+      cursor: default;
+    }
+
+    /* Volume Row */
+    .volume-row {
+      display: flex;
+      align-items: center;
+      gap: 8px;
+      padding-top: 6px;
+      border-top: 1px solid #808080;
+      box-shadow: inset 0 1px 0 #ffffff;
+    }
+
+    input[type="range"] {
+      flex: 1;
+      accent-color: #000080;
       cursor: pointer;
     }
   </style>
 </head>
 <body>
 
-  <!-- Custom Play/Pause Button -->
-  <button id="toggleBtn" disabled>Loading Audio...</button>
+  <!-- Hidden Off-Screen YouTube Container -->
+  <div id="yt-hidden-wrap">
+    <div id="player"></div>
+  </div>
 
-  <!-- Hidden YouTube Player Container -->
-  <div id="player"></div>
+  <!-- Floating Win98 Window -->
+  <div class="win98-window" id="winWindow">
+    <div class="title-bar" id="titleBar">
+      <div class="title-bar-text">
+        <span>🔊</span>
+        <span>CD Player - Audio Track</span>
+      </div>
+      <div class="title-controls">
+        <button class="title-btn" title="Minimize">_</button>
+        <button class="title-btn" title="Maximize">□</button>
+        <button class="title-btn" id="closeBtn" title="Close">×</button>
+      </div>
+    </div>
 
+    <div class="window-body">
+      <div class="lcd-display" id="statusText">LOADING YOUTUBE API...</div>
+
+      <div class="controls-row">
+        <button class="win98-btn" id="playBtn" disabled>▶ Play</button>
+        <button class="win98-btn" id="pauseBtn" disabled>⏸ Pause</button>
+        <button class="win98-btn" id="stopBtn" disabled>■ Stop</button>
+      </div>
+
+      <div class="volume-row">
+        <span>Vol:</span>
+        <input type="range" id="volSlider" min="0" max="100" value="100">
+        <span id="volLabel">100%</span>
+      </div>
+    </div>
+  </div>
+
+  <!-- Official YouTube IFrame API -->
+  <script src="https://www.youtube.com/iframe_api"></script>
   <script>
-    const VIDEO_ID = '1rxzTD71PWA'; 
-
-    // Load the full YouTube IFrame Player API
-    const tag = document.createElement('script');
-    tag.src = "https://youtube.com";
-    document.head.appendChild(tag);
-
+    const VIDEO_ID = '1rxzTD71PWA';
     let player;
-    const btn = document.getElementById('toggleBtn');
 
+    const statusText = document.getElementById('statusText');
+    const playBtn = document.getElementById('playBtn');
+    const pauseBtn = document.getElementById('pauseBtn');
+    const stopBtn = document.getElementById('stopBtn');
+    const volSlider = document.getElementById('volSlider');
+    const volLabel = document.getElementById('volLabel');
+
+    // Initialize YouTube Player
     function onYouTubeIframeAPIReady() {
       player = new YT.Player('player', {
-        height: '0',
-        width: '0',
+        height: '200',
+        width: '200',
         videoId: VIDEO_ID,
         playerVars: {
-          'autoplay': 0,
-          'controls': 0
+          autoplay: 0,
+          controls: 0,
+          playsinline: 1
         },
         events: {
-          'onReady': () => {
-            btn.disabled = false;
-            btn.textContent = 'Play Audio';
+          onReady: () => {
+            statusText.textContent = 'READY - CLICK PLAY';
+            playBtn.disabled = false;
+            pauseBtn.disabled = false;
+            stopBtn.disabled = false;
           },
-          'onError': (e) => {
-            btn.textContent = 'Error ' + e.data + ' (Needs Local Server)';
+          onStateChange: (event) => {
+            if (event.data === YT.PlayerState.PLAYING) {
+              statusText.textContent = 'PLAYING AUDIO...';
+            } else if (event.data === YT.PlayerState.PAUSED) {
+              statusText.textContent = 'PAUSED';
+            } else if (event.data === YT.PlayerState.ENDED) {
+              statusText.textContent = 'TRACK ENDED';
+            } else if (event.data === YT.PlayerState.BUFFERING) {
+              statusText.textContent = 'BUFFERING...';
+            }
+          },
+          onError: (e) => {
+            statusText.textContent = 'YT ERROR CODE: ' + e.data;
           }
         }
       });
     }
 
-    btn.addEventListener('click', () => {
-      const state = player.getPlayerState();
-      if (state === YT.PlayerState.PLAYING) {
-        player.pauseVideo();
-        btn.textContent = 'Play Audio';
-      } else {
-        player.playVideo();
-        btn.textContent = 'Pause Audio';
+    // Button Controls
+    playBtn.addEventListener('click', () => {
+      if (player) player.playVideo();
+    });
+
+    pauseBtn.addEventListener('click', () => {
+      if (player) player.pauseVideo();
+    });
+
+    stopBtn.addEventListener('click', () => {
+      if (player) {
+        player.stopVideo();
+        statusText.textContent = 'STOPPED';
       }
     });
-  </script>
 
+    volSlider.addEventListener('input', () => {
+      const vol = volSlider.value;
+      volLabel.textContent = vol + '%';
+      if (player) player.setVolume(vol);
+    });
+
+    document.getElementById('closeBtn').addEventListener('click', () => {
+      if (player) player.stopVideo();
+      document.getElementById('winWindow').style.display = 'none';
+    });
+
+    // Make the Win98 Window Draggable via Title Bar
+    const winWindow = document.getElementById('winWindow');
+    const titleBar = document.getElementById('titleBar');
+    let isDragging = false, offsetX = 0, offsetY = 0;
+
+    titleBar.addEventListener('mousedown', (e) => {
+      if (e.target.classList.contains('title-btn')) return;
+      isDragging = true;
+      offsetX = e.clientX - winWindow.offsetLeft;
+      offsetY = e.clientY - winWindow.offsetTop;
+    });
+
+    document.addEventListener('mousemove', (e) => {
+      if (!isDragging) return;
+      winWindow.style.left = (e.clientX - offsetX) + 'px';
+      winWindow.style.top = (e.clientY - offsetY) + 'px';
+    });
+
+    document.addEventListener('mouseup', () => {
+      isDragging = false;
+    });
+  </script>
 </body>
 </html>
